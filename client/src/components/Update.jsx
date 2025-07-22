@@ -19,37 +19,7 @@ const Update = () => {
 
   const updateProduct = async (e) => {
     e.preventDefault();
-    // console.warn(
-    //   reference,
-    //   dateDeReception,
-    //   dateDajout,
-    //   ExpedDest,
-    //   nature,
-    //   fichier,
-    //   objet
-    // );
-    // const userId = JSON.parse(localStorage.getItem("user"))._id;
-    // console.warn(userId);
-    // let result = await fetch("http://localhost:5000/add-product", {
-    //   method: "post",
-    //   body: JSON.stringify({
-    //     reference,
-    //     dateDeReception,
-    //     dateDajout,
-    //     ExpedDest,
-    //     nature,
-    //     fichier,
-    //     objet,
-    //     userId,
-    //   }),
-    //   headers: {
-    //     "Content-type": "application/json",
-    //   },
-    // });
-    // result = await result.json();
-    // console.warn(result);
-    // navigate("/Table1");
-
+    
   };
 
   return (
@@ -67,7 +37,7 @@ const Update = () => {
             </div>
 
             <div className="retour">
-              <Link to={"/Table1"}>
+              <Link to={"/Table2"}>
                 <p>retour</p>
               </Link>
             </div>

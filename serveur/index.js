@@ -139,8 +139,8 @@ const fs = require("fs");
 require("./DB/config");
 const User = require("./DB/User");
 const Product = require("./DB/Products");
-const Product1 = require("./DB/Product1");
-
+// const Product1 = require("./DB/Product1"); // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
+// (Supprimer les require, les routes, et les utilisations de Product1 et Product2)
 // const Product = require("./models/Product");
 // -------------------------------------------------------------------------------
 const crypto = require("crypto");
@@ -168,6 +168,7 @@ const app = express();
 // app.use(express.static("public"));
 app.use(cors());  // Utilisation du middleware cors
 app.use(express.json());
+app.use('/files', express.static(path.join(__dirname, 'files')));
 
 // Regex pour la validation d'identifiant (acceptant chiffres, caractères spéciaux et lettres)
 const identifierRegex = /^[a-zA-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]+$/;
@@ -257,6 +258,7 @@ app.post("/add-product", upload.single("fichier"), async (req, resp) => {
     nature,
     objet,
     userId,
+    Expediteur // <-- AJOUT ICI
   } = req.body;
 
   try {
@@ -267,6 +269,7 @@ app.post("/add-product", upload.single("fichier"), async (req, resp) => {
     const fichier = {
       filename: req.file.filename,
       contentType: req.file.mimetype,
+      originalname: req.file.originalname,
     };
 
     const product = new Product({
@@ -278,6 +281,7 @@ app.post("/add-product", upload.single("fichier"), async (req, resp) => {
       objet,
       fichier,
       userId,
+      Expediteur // <-- AJOUT ICI
     });
 
     const result = await product.save();
@@ -287,44 +291,44 @@ app.post("/add-product", upload.single("fichier"), async (req, resp) => {
   }
 });
 // Route pour ajouter un autre type de produit avec fichier
-app.post("/add-product1", upload.single("fichier"), async (req, resp) => {
-  const {
-    reference,
-    dateDeReception,
-    dateDajout,
-    ExpedDest,
-    nature,
-    objet,
-    userId,
-  } = req.body;
+// app.post("/add-product1", upload.single("fichier"), async (req, resp) => { // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
+//   const {
+//     reference,
+//     dateDeReception,
+//     dateDajout,
+//     ExpedDest,
+//     nature,
+//     objet,
+//     userId,
+//   } = req.body;
 
-  try {
-    if (!req.file) {
-      throw new Error("Aucun fichier téléchargé.");
-    }
+//   try {
+//     if (!req.file) {
+//       throw new Error("Aucun fichier téléchargé.");
+//     }
 
-    const fichier = {
-      filename: req.file.filename,
-      contentType: req.file.mimetype,
-    };
+//     const fichier = {
+//       filename: req.file.filename,
+//       contentType: req.file.mimetype,
+//     };
 
-    const product1 = new Product1({
-      reference,
-      dateDeReception,
-      dateDajout,
-      ExpedDest,
-      nature,
-      objet,
-      fichier,
-      userId,
-    });
+//     const product1 = new Product1({
+//       reference,
+//       dateDeReception,
+//       dateDajout,
+//       ExpedDest,
+//       nature,
+//       objet,
+//       fichier,
+//       userId,
+//     });
 
-    const result = await product1.save();
-    resp.send(result);
-  } catch (error) {
-    resp.status(500).send(error.message);
-  }
-});
+//     const result = await product1.save();
+//     resp.send(result);
+//   } catch (error) {
+//     resp.status(500).send(error.message);
+//   }
+// });
 
 app.get("/products/:id/pdf", async (req, res) => {
   try {
@@ -353,59 +357,90 @@ app.get("/products/:id/pdf", async (req, res) => {
 // Route pour transférer un produit de Table1 vers Table2
 app.post('/transfer/:id', async (req, res) => {
   const { id } = req.params;
+  const { departement } = req.body;
 
   try {
-    // Récupérer le produit de table1
-    const product = await Product.findById(id);  // Utiliser Product au lieu de Table1
-
-    if (!product) {
+    const updated = await Product.findByIdAndUpdate(
+      id,
+      { ExpedDest: departement, isNew: true }, // Expediteur n'est pas modifié
+      { new: true }
+    );
+    console.log('Affectation produit:', updated); // <-- Ajout du log
+    if (!updated) {
       return res.status(404).json({ message: "Produit non trouvé" });
     }
-
-    // Créer un nouveau produit dans table2 avec les mêmes données
-    const newProduct = new Product1({
-      reference: product.reference,
-      objet: product.objet,
-      fichier: product.fichier,
-      dateDeReception: product.dateDeReception,
-      dateDajout: product.dateDajout,
-      ExpedDest: product.ExpedDest,
-    });
-
-    // Sauvegarder le produit dans table2
-    await newProduct.save();
-
-    // Supprimer le produit de table1
-    await Product.findByIdAndDelete(id);  // Utiliser Product au lieu de Table1
-
-    res.status(200).json({ message: "Produit transféré avec succès !" });
+    res.status(200).json({ message: "Produit affecté avec succès !" });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Erreur lors du transfert" });
+    res.status(500).json({ message: "Erreur lors de l'affectation" });
   }
 });
 
 // **************************boite.jsx
 // Récupérer les produits de Table2
-app.get("/products2", async (req, res) => {
-  try {
-    const products = await Product1.find();
-    res.json(products);
-  } catch (error) {
-    res.status(500).json({ message: "Erreur lors de la récupération des produits" });
-  }
-});
+// app.get("/products2", async (req, res) => { // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
+//   try {
+//     const products = await Product1.find();
+//     res.json(products);
+//   } catch (error) {
+//     res.status(500).json({ message: "Erreur lors de la récupération des produits" });
+//   }
+// });
 // notification sur la cloche
 // Route pour récupérer le nombre de nouveaux produits
-app.get("/newProducts", async (req, res) => {
+// app.get("/newProducts", async (req, res) => { // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
+//   try {
+//     const newProductsCount = await Product2.countDocuments({
+//       // Par exemple, vérifiez si la date de réception est plus récente que la dernière vérification
+//       // Vous pouvez ajouter un champ `isNew` dans votre modèle pour marquer les nouveaux produits
+//     });
+//     res.json({ newProductsCount });
+//   } catch (error) {
+//     res.status(500).json({ message: "Erreur lors de la récupération des nouveaux produits" });
+//   }
+// });
+
+// Route pour récupérer le nombre de notifications non lues pour un département
+app.get("/notifications", async (req, res) => {
+  const { departement } = req.query;
   try {
-    const newProductsCount = await Product2.countDocuments({
-      // Par exemple, vérifiez si la date de réception est plus récente que la dernière vérification
-      // Vous pouvez ajouter un champ `isNew` dans votre modèle pour marquer les nouveaux produits
+    const count = await Product.countDocuments({
+      ExpedDest: departement,
+      Expediteur: { $ne: departement },
+      isNew: true
     });
-    res.json({ newProductsCount });
+    res.json({ count });
   } catch (error) {
-    res.status(500).json({ message: "Erreur lors de la récupération des nouveaux produits" });
+    res.status(500).json({ message: "Erreur lors de la récupération des notifications" });
+  }
+});
+
+// Route pour marquer comme lus tous les courriers reçus par un département
+app.put("/notifications/mark-read", async (req, res) => {
+  const { departement } = req.query;
+  try {
+    await Product.updateMany({
+      ExpedDest: departement,
+      Expediteur: { $ne: departement },
+      isNew: true
+    }, { isNew: false });
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ message: "Erreur lors de la mise à jour des notifications" });
+  }
+});
+
+// Route pour la Boite : courriers reçus par un département
+app.get("/inbox", async (req, res) => {
+  try {
+    const { departement } = req.query;
+    if (!departement) return res.status(400).json({ message: "Département requis" });
+    const products = await Product.find({
+      ExpedDest: departement,
+      Expediteur: { $ne: departement }
+    });
+    res.json(products);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
 });
 
@@ -414,34 +449,41 @@ app.get("/newProducts", async (req, res) => {
 
 
 // Route pour obtenir un fichier PDF pour un autre type de produit
-app.get("/products1/:productId/pdf", async (req, resp) => {
-  try {
-    const product1 = await Product1.findById(req.params.productId);
-    if (!product1) {
-      return resp.status(404).send("Product not found");
-    }
+// app.get("/products1/:productId/pdf", async (req, resp) => { // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
+//   try {
+//     const product1 = await Product1.findById(req.params.productId);
+//     if (!product1) {
+//       return resp.status(404).send("Product not found");
+//     }
 
-    const filePath = path.join(uploadDir, product1.fichier.filename);
-    if (product1.fichier.contentType !== "application/pdf") {
-      return resp.status(400).send("File is not a PDF");
-    }
+//     const filePath = path.join(uploadDir, product1.fichier.filename);
+//     if (product1.fichier.contentType !== "application/pdf") {
+//       return resp.status(400).send("File is not a PDF");
+//     }
 
-    if (!fs.existsSync(filePath)) {
-      return resp.status(404).send("File not found");
-    }
+//     if (!fs.existsSync(filePath)) {
+//       return resp.status(404).send("File not found");
+//     }
 
-    resp.setHeader("Content-Type", "application/pdf");
-    resp.sendFile(filePath);
-  } catch (error) {
-    console.error("Error fetching product:", error);
-    resp.status(500).send("Internal server error");
-  }
-});
+//     resp.setHeader("Content-Type", "application/pdf");
+//     resp.sendFile(filePath);
+//   } catch (error) {
+//     console.error("Error fetching product:", error);
+//     resp.status(500).send("Internal server error");
+//   }
+// });
 
 
 app.get("/products", async (req, resp) => {
   try {
-    const products = await Product.find();
+    const { departement } = req.query;
+    let query = {};
+    if (departement) {
+      query.Expediteur = departement;
+    }
+    console.log('Recherche produits pour:', query);
+    const products = await Product.find(query);
+    console.log('Produits trouvés:', products);
     if (products.length > 0) {
       resp.send(products);
     } else {
@@ -454,19 +496,24 @@ app.get("/products", async (req, resp) => {
 });
 
 // Route pour obtenir tous les autres types de produits
-app.get("/products1", async (req, resp) => {
-  try {
-    const products1 = await Product1.find();
-    if (products1.length > 0) {
-      resp.send(products1);
-    } else {
-      resp.status(404).send({ message: "No products found" });
-    }
-  } catch (error) {
-    console.error("Error fetching products:", error);
-    resp.status(500).send({ message: "Internal server error" });
-  }
-});
+// app.get("/products1", async (req, resp) => { // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
+//   try {
+//     const { departement } = req.query;
+//     let query = {};
+//     if (departement) {
+//       query.ExpedDest = departement;
+//     }
+//     const products1 = await Product1.find(query);
+//     if (products1.length > 0) {
+//       resp.send(products1);
+//     } else {
+//       resp.status(404).send({ message: "No products found" });
+//     }
+//   } catch (error) {
+//     console.error("Error fetching products:", error);
+//     resp.status(500).send({ message: "Internal server error" });
+//   }
+// });
 
 // Route pour supprimer un produit
 app.delete("/product/:id", async (req, resp) => {
@@ -479,14 +526,14 @@ app.delete("/product/:id", async (req, resp) => {
 });
 
 // Route pour supprimer un autre type de produit
-app.delete("/product1/:id", async (req, resp) => {
-  try {
-    const result = await Product1.deleteOne({ _id: req.params.id });
-    resp.send(result);
-  } catch (error) {
-    resp.status(500).send(error.message);
-  }
-});
+// app.delete("/product1/:id", async (req, resp) => { // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
+//   try {
+//     const result = await Product1.deleteOne({ _id: req.params.id });
+//     resp.send(result);
+//   } catch (error) {
+//     resp.status(500).send(error.message);
+//   }
+// });
 
 // Route pour obtenir les détails d'un produit pour modification
 app.get("/product/:id", async (req, resp) => {
@@ -532,102 +579,126 @@ app.put("/product/:id", upload.single("fichier"), async (req, resp) => {
 });
 
 // Route pour obtenir les détails d'un autre produit pour modification
-app.get("/product1/:id", async (req, resp) => {
-  try {
-    const result = await Product1.findOne({ _id: req.params.id });
-    if (result) {
-      resp.send(result);
-    } else {
-      resp.send({ result: "No record found" });
-    }
-  } catch (error) {
-    resp.status(500).send(error.message);
-  }
-});
+// app.get("/product1/:id", async (req, resp) => { // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
+//   try {
+//     const result = await Product1.findOne({ _id: req.params.id });
+//     if (result) {
+//       resp.send(result);
+//     } else {
+//       resp.send({ result: "No record found" });
+//     }
+//   } catch (error) {
+//     resp.status(500).send(error.message);
+//   }
+// });
 // Route pour mettre à jour un autre produit
-app.put("/product1/:id", upload.single("fichier"), async (req, resp) => {
-  try {
-    const product1 = await Product1.findById(req.params.id);
-    if (!product1) {
-      return resp.status(404).send("Product not found");
-    }
+// app.put("/product1/:id", upload.single("fichier"), async (req, resp) => { // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
+//   try {
+//     const product1 = await Product1.findById(req.params.id);
+//     if (!product1) {
+//       return resp.status(404).send("Product not found");
+//     }
 
-    if (req.file) {
-      product1.fichier = {
-        filename: req.file.filename,
-        contentType: req.file.mimetype,
-      };
-    }
+//     if (req.file) {
+//       product1.fichier = {
+//         filename: req.file.filename,
+//         contentType: req.file.mimetype,
+//       };
+//     }
 
-    product1.reference = req.body.reference;
-    product1.dateDeReception = req.body.dateDeReception;
-    product1.dateDajout = req.body.dateDajout;
-    product1.ExpedDest = req.body.ExpedDest;
-    product1.nature = req.body.nature;
-    product1.objet = req.body.objet;
+//     product1.reference = req.body.reference;
+//     product1.dateDeReception = req.body.dateDeReception;
+//     product1.dateDajout = req.body.dateDajout;
+//     product1.ExpedDest = req.body.ExpedDest;
+//     product1.nature = req.body.nature;
+//     product1.objet = req.body.objet;
 
-    const result = await product1.save();
-    resp.send(result);
-  } catch (error) {
-    resp.status(500).send(error.message);
-  }
-});
+//     const result = await product1.save();
+//     resp.send(result);
+//   } catch (error) {
+//     resp.status(500).send(error.message);
+//   }
+// });
 
 app.get("/search/:key", async (req, resp) => {
   try {
-    const result = await Product.find({
-      $or: [
-        {
-          reference: { $regex: req.params.key },
-        },
-        {
-          dateDeReception: { $regex: req.params.key },
-        },
-        {
-          dateDajout: { $regex: req.params.key },
-        },
-        {
-          ExpedDest: { $regex: req.params.key },
-        },
-        {
-          objet: { $regex: req.params.key },
-        },
-        // {
-        //   fichier: { $regex: req.params.key },
-        // },
-      ],
+    const key = req.params.key.toLowerCase();
+    const fuzzy = key.split('').join('.*');
+    const regex = new RegExp(fuzzy, 'i');
+
+    // Récupère tous les produits
+    const products = await Product.find();
+
+    // Fuzzy match JS sur les champs texte
+    const filtered = products.filter(item => {
+      const fields = [
+        item.reference,
+        item.objet,
+        item.ExpedDest,
+        item.Expediteur,
+        item.fichier?.filename,
+        item.fichier?.originalname
+      ];
+      return fields.some(field =>
+        typeof field === 'string' && regex.test(field)
+      );
     });
-    resp.send(result);
+
+    resp.send(filtered);
   } catch (error) {
     resp.status(500).send(error.message);
   }
 });
 
 // Route pour rechercher d'autres types de produits
-app.get("/search1/:key", async (req, resp) => {
+// app.get("/search1/:key", async (req, resp) => { // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
+//   try {
+//     const result = await Product1.find({
+//       $or: [
+//         {
+//           reference: { $regex: req.params.key },
+//         },
+//         {
+//           dateDeReception: { $regex: req.params.key },
+//         },
+//         {
+//           dateDajout: { $regex: req.params.key },
+//         },
+//         {
+//           ExpedDest: { $regex: req.params.key },
+//         },
+//         {
+//           objet: { $regex: req.params.key },
+//         },
+//       ],
+//     });
+//     resp.send(result);
+//   } catch (error) {
+//     resp.status(500).send(error.message);
+//   }
+// });
+
+// Route pour cloner un produit depuis Boite (sans upload de fichier)
+app.post("/clone-product", async (req, res) => {
   try {
-    const result = await Product1.find({
-      $or: [
-        {
-          reference: { $regex: req.params.key },
-        },
-        {
-          dateDeReception: { $regex: req.params.key },
-        },
-        {
-          dateDajout: { $regex: req.params.key },
-        },
-        {
-          ExpedDest: { $regex: req.params.key },
-        },
-        {
-          objet: { $regex: req.params.key },
-        },
-      ],
+    const { reference, objet, dateDeReception, dateDajout, fichier, ExpedDest, Expediteur } = req.body;
+    if (!reference || !objet || !dateDeReception || !dateDajout || !fichier) {
+      return res.status(400).json({ message: "Champs manquants" });
+    }
+    const product = new Product({
+      reference,
+      objet,
+      dateDeReception,
+      dateDajout,
+      fichier,
+      ExpedDest,
+      Expediteur,
+      // nature, userId non transférés
     });
-    resp.send(result);
+    const result = await product.save();
+    res.status(201).json(result);
   } catch (error) {
-    resp.status(500).send(error.message);
+    res.status(500).json({ message: error.message });
   }
 });
 

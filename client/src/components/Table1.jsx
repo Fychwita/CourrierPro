@@ -1,73 +1,80 @@
 import React, { useEffect, useState } from "react";
-import { Link, Route } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Sortie from "./Sortie"
-// import axios from "axios";
 import {
   faDownload,
   faEdit,
   faTrashAlt,
   faAdd,
-  faShareAlt,
   faBell,
 } from "@fortawesome/free-solid-svg-icons";
+import Affecter from "./Affecter";
 import logos from "../images/logo1.png";
 import logo2 from "../images/logo2.png";
+import { faUser, faInbox } from "@fortawesome/free-solid-svg-icons";
 
-const Table1 = () => {
+const DEPARTEMENTS = [
+  "Ressources Humaines",
+  "Informatique",
+  "Finances",
+  "Communication",
+  "Logistique",
+  "Juridique",
+  "Direction Générale",
+  "Autre"
+];
+
+const Table2 = () => {
   const [products, setProducts] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [showAffectModal, setShowAffectModal] = useState(false);
+  const [affectProductId, setAffectProductId] = useState(null);
+  const [loadingAffect, setLoadingAffect] = useState(false);
+  const [notifCount, setNotifCount] = useState(0);
+  const navigate = useNavigate();
+  const user = JSON.parse(localStorage.getItem("user") || '{}');
+  const userDepartement = user.fonction || "Ressources Humaines";
+  const location = useLocation();
 
   useEffect(() => {
-    getProduct();
+    getProducts();
+    fetchNotifCount();
   }, []);
 
-  const getProduct = async () => {
+  const fetchNotifCount = async () => {
     try {
-      let result = await fetch("http://localhost:5000/products");
-      result = await result.json();
-      setProducts(result);
+      const response = await fetch(`http://localhost:5000/notifications?departement=${encodeURIComponent(userDepartement)}`);
+      const data = await response.json();
+      setNotifCount(data.count || 0);
     } catch (error) {
-      console.error("Error fetching products:", error);
+      setNotifCount(0);
     }
   };
 
-  // ************************************************
-  // *********************************************************
-  // Modification pour affectation
-  const affecterProduit = async (id) => {
-    try {
-      const response = await fetch(`http://localhost:5000/transfer/${id}`, {
-        method: "POST",
-      });
-
-      if (response.ok) {
-        alert("Produit affecté avec succès !");
-        getProduct(); // Rafraîchir les données de table1
-      } else {
-        alert("Erreur lors du transfert du produit");
-      }
-    } catch (error) {
-      console.error("Erreur lors de l'affectation :", error);
+  const getProducts = async () => {
+    let result = await fetch(`http://localhost:5000/products?departement=${encodeURIComponent(userDepartement)}`);
+    result = await result.json();
+    if (Array.isArray(result)) {
+      setProducts(result.filter(item => item.ExpedDest === userDepartement && item.Expediteur === userDepartement));
+    } else {
+      setProducts([]);
     }
   };
 
-  // *********************************
-  // *******************************
-
-  console.warn(products);
   const searchHandle = async (event) => {
     let key = event.target.value;
     if (key) {
-      try {
-        let result = await fetch(`http://localhost:5000/search/${key}`);
-        result = await result.json();
-        setProducts(result);
-      } catch (error) {
-        console.error("Error searching products:", error);
-      }
+      let result = await fetch(`http://localhost:5000/search/${key}`);
+      result = await result.json();
+      setProducts(
+        Array.isArray(result)
+          ? result.filter(
+              item => item.ExpedDest === userDepartement && item.Expediteur === userDepartement
+            )
+          : []
+      );
     } else {
-      getProduct();
+      getProducts();
     }
   };
 
@@ -76,9 +83,8 @@ const Table1 = () => {
       let result = await fetch(`http://localhost:5000/product/${id}`, {
         method: "DELETE",
       });
-
       if (result.ok) {
-        getProduct();
+        getProducts();
       } else {
         console.error("Failed to delete product.");
       }
@@ -87,7 +93,7 @@ const Table1 = () => {
     }
   };
 
-  const viewPdf = async (productId) => {
+  const viewPdf = async (productId, filename = "") => {
     try {
       const response = await fetch(
         `http://localhost:5000/products/${productId}/pdf`,
@@ -98,184 +104,218 @@ const Table1 = () => {
           },
         }
       );
-
       if (!response.ok) {
         throw new Error(`Failed to fetch PDF: ${response.statusText}`);
       }
-
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
-
-      // Ouvrir le PDF dans un nouvel onglet
-      window.open(url, "_blank");
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename || `document_${productId}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     } catch (error) {
       console.error("Error fetching PDF:", error);
     }
   };
 
+  const handleAffect = async (departement) => {
+    setLoadingAffect(true);
+    try {
+      const response = await fetch(`http://localhost:5000/transfer/${affectProductId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ departement }),
+      });
+      if (response.ok) {
+        alert("Produit affecté avec succès !");
+        setShowAffectModal(false);
+        setAffectProductId(null);
+        getProducts();
+      } else {
+        alert("Erreur lors du transfert du produit");
+      }
+    } catch (error) {
+      console.error("Erreur lors de l'affectation :", error);
+    } finally {
+      setLoadingAffect(false);
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("user");
+    navigate("/Form1", { replace: true });
+  };
+
   return (
-    <div className="table1">
-      <div className="transparentTable">
-        <div className="containerTable">
-          <div className="table1-home">
-            <div className="sidebar">
-              <div className="logotable">
-                <div className="logo11">
-                  <img src={logos} alt="Logo" />
-                  <div>
-                    <img src={logo2} alt="Logo" />
-                  </div>
-                </div>
+    <div className="min-h-screen bg-gradient-to-br from-blue-100 via-white to-blue-200 flex flex-col md:flex-row">
+      {/* Sidebar */}
+      <aside className="w-full md:w-64 bg-white/90 shadow-lg flex flex-col items-center md:items-start p-4 gap-0 md:gap-8 md:rounded-r-3xl z-10">
+        {/* Logos */}
+         <div className="flex flex-col items-center gap-2 p-4 md:p-8 ">
+                <img src={logos} alt="logo1" className="w-16 h-16 md:w-20 md:h-20 object-contain" />
+                <img src={logo2} alt="logo2" className="w-12 h-12 md:w-12 md:h-12 object-contain" />
               </div>
-              <div className="lien">
-                <a href="/" className="lien1">
-                  SECRETAIRE GENERAL
-                </a>
-                
-                {/* <hr /> */}
-                <Link to="/Sortie" className="lien2">
+        
+        {/* Liens de navigation */}
+        <nav className="flex flex-col gap-2 w-auto md:w-full mt-4 md:mt-8 items-center md:items-start">
+          <a
+            href="/"
+            className={`block font-bold text-base text-center mb-2 uppercase px-4 py-3 rounded-full transition-all duration-300 shadow-sm
+              ${["/Table2", "/"].includes(location.pathname)
+                ? "bg-gradient-to-r from-blue-200 to-blue-400 text-blue-900 shadow-lg border-l-4 border-blue-500 scale-105"
+                : "text-blue-700 hover:bg-blue-50 hover:scale-105"}
+            `}
+          >
+            <span className="inline-flex items-center gap-2">
+              <FontAwesomeIcon icon={faUser} className="text-blue-400" />
+              {userDepartement}
+            </span>
+          </a>
+          <Link
+            to={"/Boite"}
+            className={`block font-bold text-base text-center px-4 py-2 rounded-full transition-all duration-300 shadow-sm
+              text-blue-700 hover:bg-blue-50 hover:scale-105
+              ${location.pathname === "/Boite"
+                ? "bg-gradient-to-r from-blue-100 to-blue-200 text-blue-500 shadow-lg border-l-4 border-blue-500 scale-105"
+                : ""}
+            `}
+          >
+            <span className="inline-flex items-center gap-2">
+              <FontAwesomeIcon icon={faInbox} className="text-blue-400" />
                   BOITE DE RECEPTION
+            </span>
                 </Link>
-              </div>
-            </div>
-            <div className="table11">
-              <div className="btns">
-                <div>
+        </nav>
+      </aside>
+
+      {/* Main content */}
+      <main className="flex-1 flex flex-col p-4 md:p-8">
+        {/* Header & actions */}
+        <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
                   <input
-                    className="shadow p-2"
+            className="w-full md:w-72 px-4 py-2 rounded-lg border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-700 bg-white/80 placeholder:text-gray-400 shadow"
                     id="search"
                     name="search"
                     type="search"
                     placeholder="Rechercher"
                     onChange={searchHandle}
                   />
-                </div>
-                <div>
-                  <button className="notif">
+          <div className="flex gap-2 md:gap-4">
+            <Link to="/Boite" className="relative">
+              <button className="p-2 rounded-full bg-blue-100 hover:bg-blue-200 text-blue-700 shadow transition-all relative">
                     <FontAwesomeIcon icon={faBell} />
+                {notifCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full px-2 py-0.5">
+                    {notifCount}
+                      </span>
+                    )}
                   </button>
-                  <Link to={"/Ajout"}>
-                    <button className="ajouter">
+            </Link>
+                  <Link to={"/Ajout1"}>
+              <button className="p-2 rounded-full bg-green-500 hover:bg-green-600 text-white shadow transition-all">
                       <FontAwesomeIcon icon={faAdd} />
                     </button>
                   </Link>
-                  <Link to={"/Form1"}>
-                    <button className="deconnexion">Déconnexion</button>
-                  </Link>
+            <button
+              className="px-4 py-2 rounded-full bg-gradient-to-r from-blue-400 to-blue-600 text-white font-semibold shadow hover:from-blue-500 hover:to-blue-800 transition-all"
+              onClick={handleLogout}
+            >
+              Déconnexion
+            </button>
                 </div>
               </div>
-              <div className="table-responsive m-2">
-                <table className="table table-scroll">
+        {/* Table responsive */}
+        <div className="overflow-x-auto bg-white/80 rounded-2xl shadow-lg">
+          <table className="min-w-full text-sm md:text-base">
                   <thead>
-                    <tr className="rounded-top">
-                      <th className="p-3">Référence</th>
-                      <th>Objet</th>
-                      <th>Contenu</th>
-                      <th>Date de réception</th>
-                      <th>Date d'ajout</th>
-                      <th>Expéditeur</th>
-                      <th></th>
+              <tr className="bg-blue-100 text-blue-700">
+                <th className="p-3 text-center">Référence</th>
+                <th className="p-3 text-center">Objet</th>
+                <th className="p-3 text-center">Contenu</th>
+                <th className="p-3 text-center">Date de réception</th>
+                <th className="p-3 text-center">Date d'ajout</th>
+                <th className="p-3 text-center">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {products.length > 0 ? (
-                      products.map((item) => (
-                        <tr key={item._id}>
-                          <td>{item.reference}</td>
-                          <td>{item.objet}</td>
-
-                          <td>
-                            {item.fichier &&
-                            item.fichier.contentType === "application/pdf" ? (
-                              <button
-                                className="btn btn-sm btn-outline-primary"
-                                onClick={() => viewPdf(item._id)}
-                              >
-                                Télécharger
-                              </button>
-                            ) : (
-                              "Non disponible"
+              {products.length > 0 ? (
+                products.map((item) => (
+                  <tr key={item._id} className="border-b hover:bg-blue-50 transition-all">
+                    <td className="p-3 text-center">{item.reference}</td>
+                    <td className="p-3 text-center">{item.objet}</td>
+                    <td className="p-3 text-center">
+                      {item.fichier && (item.fichier.originalname || item.fichier.filename) ? (
+                        <span>
+                          {item.fichier.originalname
+                            ? item.fichier.originalname
+                            : item.fichier.filename.split('-').slice(1).join('-')}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400">Non disponible</span>
                             )}
                           </td>
-                          <td>{item.dateDeReception}</td>
-                          <td>{item.dateDajout}</td>
-                          <td>{item.ExpedDest}</td>
-                          <td className="tdLink">
-                            {/* <FontAwesomeIcon
-                              className="icon"
-                              icon={faTrashAlt}
-                              onClick={() => deleteProduct(item._id)}
-                            />
-                            <Link to={`/Edite/${item._id}`}>
-                              <FontAwesomeIcon className="icon" icon={faEdit} />
-                            </Link> */}
-
-                            {/* <Link to={`/share/${item._id}`}>
+                    <td className="p-3 text-center">{item.dateDeReception}</td>
+                    <td className="p-3 text-center">{item.dateDajout}</td>
+                    <td className="p-3 text-center flex gap-2 items-center justify-center">
+                      {/* Bouton Télécharger */}
+                      {item.fichier && item.fichier.filename && (
+                        <button
+                          className="p-2 rounded-full bg-blue-500 text-white shadow hover:bg-blue-700 transition-all"
+                          title="Télécharger"
+                          onClick={() => viewPdf(item._id, item.fichier.originalname || item.fichier.filename)}
+                        >
+                          <FontAwesomeIcon icon={faDownload} />
+                        </button>
+                      )}
+                      {/* Bouton Affecter (existant) */}
+                      <button
+                        className="p-2 rounded-full bg-blue-100 hover:bg-blue-200 text-blue-700 shadow transition-all"
+                        onClick={() => {
+                          setAffectProductId(item._id);
+                          setShowAffectModal(true);
+                        }}
+                        title="Affecter"
+                      >
+                        <FontAwesomeIcon icon={faAdd} />
+                      </button>
                               <button
-                                type="button"
-                                className="btn btn-sm btn-outline-primary"
-                              >
-                                Affecter
+                        className="p-2 rounded-full bg-red-100 hover:bg-red-300 text-red-700 shadow"
+                        title="Supprimer"
+                        onClick={() => deleteProduct(item._id)}
+                      >
+                        <FontAwesomeIcon icon={faTrashAlt} />
+                      </button>
+                      <Link to={`/Edite1/${item._id}`} title="Modifier">
+                        <button className="p-2 rounded-full bg-yellow-200 hover:bg-yellow-300 text-yellow-700 shadow">
+                          <FontAwesomeIcon icon={faEdit} />
                               </button>
-                            </Link> */}
-                            {/* ***************************modification 10/11/2024 */}
-                            <td className="tdLink">
-                              <FontAwesomeIcon
-                                className="icon"
-                                icon={faTrashAlt}
-                                onClick={() => deleteProduct(item._id)}
-                              />
-                              <Link to={`/Edite/${item._id}`}>
-                                <FontAwesomeIcon
-                                  className="icon"
-                                  icon={faEdit}
-                                />
-                              </Link>
-
-                              <Link to="#">
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-outline-primary"
-                                  onClick={() => affecterProduit(item._id)}
-                                >
-                                  Affecter
-                                </button>
-                              </Link>
-                            </td>
+                            </Link>
                           </td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="8">Aucun produit trouvé</td>
+                  <td colSpan="7" className="text-center py-8 text-gray-400">Aucun produit trouvé</td>
                       </tr>
                     )}
                   </tbody>
                 </table>
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      </main>
+      {/* Modal d'affectation */}
+      <Affecter
+        open={showAffectModal}
+        onClose={() => { setShowAffectModal(false); setAffectProductId(null); }}
+        onAffect={handleAffect}
+        departements={DEPARTEMENTS}
+        loading={loadingAffect}
+      />
     </div>
   );
 };
 
-export default Table1;
+export default Table2;
 
-// .table-container {
-//   overflow-x: auto; /* Activer le défilement horizontal si nécessaire */
-// }
-
-// table {
-//   width: 100%; /* Assurer que le tableau prend toute la largeur */
-//   border-collapse: collapse; /* Fusionner les bordures pour un aspect propre */
-// }
-
-// td {
-//   padding: 8px; /* Espacement intérieur des cellules */
-//   border: 1px solid #ccc; /* Bordure pour les cellules */
-//   overflow: hidden; /* Cacher le débordement */
-//   text-overflow: ellipsis; /* Afficher '...' pour les textes trop longs */
-//   white-space: nowrap; /* Empêcher le texte de se mettre à la ligne */
-// }

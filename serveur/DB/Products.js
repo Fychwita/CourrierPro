@@ -99,8 +99,11 @@ const productSchema = new mongoose.Schema({
   fichier: {
     filename: String, // Nom du fichier
     contentType: String, // Type MIME du fichier (par exemple, "application/pdf")
+    originalname: String, // Nom original du fichier uploadé
   },
   objet: String,
+  Expediteur: String, // Ajouté pour le suivi du département d'origine
+  isNew: { type: Boolean, default: true }, // Pour la notification de réception
 });
 
 module.exports = mongoose.model("products", productSchema);
