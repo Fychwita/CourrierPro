@@ -291,11 +291,13 @@ import {
   faAdd,
   faBell,
   faShareAlt,
+  faUser,
+  faInbox,
+  faHistory
 } from "@fortawesome/free-solid-svg-icons";
 import Affecter from "./Affecter";
 import logos from "../images/logo1.png";
 import logo2 from "../images/logo2.png";
-import { faUser, faInbox } from "@fortawesome/free-solid-svg-icons";
 import { faShareSquare } from "@fortawesome/free-regular-svg-icons";
 
 const DEPARTEMENTS = [
@@ -305,8 +307,7 @@ const DEPARTEMENTS = [
   "Communication",
   "Logistique",
   "Juridique",
-  "Direction Générale",
-  "Autre"
+  "Secrétaire Générale"
 ];
 
 const Table2 = () => {
@@ -377,13 +378,10 @@ const Table2 = () => {
   const searchHandle = async (event) => {
     let key = event.target.value;
     if (key) {
-      let result = await fetch(`http://localhost:5000/search/${key}`);
+      let result = await fetch(`http://localhost:5000/search/${key}?departement=${encodeURIComponent(userDepartement)}`);
       result = await result.json();
-      let filtered = Array.isArray(result)
-        ? result.filter(
-            item => item.Expediteur === userDepartement
-          )
-        : [];
+      let filtered = Array.isArray(result) ? result : [];
+      
       // Trie par dateDajout décroissante
       filtered.sort((a, b) => {
         if (a.dateDajout && b.dateDajout) {
@@ -445,13 +443,13 @@ const Table2 = () => {
     }
   };
 
-  const handleAffect = async (departement) => {
+  const handleAffect = async (departement, annotation) => {
     setLoadingAffect(true);
     try {
       const response = await fetch(`http://localhost:5000/transfer/${affectProductId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ departement }),
+        body: JSON.stringify({ departement, annotation }),
       });
       if (response.ok) {
         alert("Produit affecté avec succès !");
@@ -498,7 +496,7 @@ const Table2 = () => {
           >
             <span className="inline-flex items-center gap-2 justify-center w-full">
               <FontAwesomeIcon icon={faUser} className="text-blue-400" />
-              {userDepartement}
+            {userDepartement}
             </span>
           </a>
           <Link
@@ -512,7 +510,21 @@ const Table2 = () => {
           >
             <span className="inline-flex items-center gap-2 justify-center w-full">
               <FontAwesomeIcon icon={faInbox} className="text-blue-400" />
-              BOITE DE RECEPTION
+            BOITE DE RECEPTION
+            </span>
+          </Link>
+          <Link
+            to="/Historique"
+            className={`block font-bold text-base text-center px-4 py-2 rounded-full transition-all duration-300 shadow-sm w-full md:w-52
+              text-blue-700 hover:bg-blue-50 hover:scale-105
+              ${location.pathname === "/Historique"
+                ? "bg-gradient-to-r from-blue-200 to-blue-400 text-blue-900 shadow-lg border-l-4 border-blue-500 scale-105"
+                : ""}
+            `}
+          >
+            <span className="inline-flex items-center gap-2 justify-center w-full">
+              <FontAwesomeIcon icon={faHistory} className="text-blue-400" />
+              HISTORIQUE
             </span>
           </Link>
         </nav>
@@ -524,12 +536,12 @@ const Table2 = () => {
         <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
                   <input
             className="w-full md:w-72 px-4 py-2 rounded-lg border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-700 bg-white/80 placeholder:text-gray-400 shadow"
-                    id="search"
-                    name="search"
-                    type="search"
-                    placeholder="Rechercher"
-                    onChange={searchHandle}
-                  />
+            id="search"
+            name="search"
+            type="search"
+            placeholder="Rechercher par référence, objet, nom, département, date..."
+            onChange={searchHandle}
+          />
           <div className="flex gap-2 md:gap-4">
             <Link to="/Boite" className="relative">
               <button className="p-2 rounded-full bg-blue-100 hover:bg-blue-200 text-blue-700 shadow transition-all relative">
@@ -565,8 +577,8 @@ const Table2 = () => {
             <th className="p-3 text-center uppercase tracking-wider">Date de réception</th>
             <th className="p-3 text-center uppercase tracking-wider">Date d'ajout</th>
             <th className="p-3 text-center uppercase tracking-wider">Actions</th>
-          </tr>
-        </thead>
+                    </tr>
+                  </thead>
                   <tbody>
               {products.length > 0 ? (
                 products.map((item) => (
@@ -588,8 +600,8 @@ const Table2 = () => {
                         </a>
                       ) : (
                         <span className="text-gray-400">Non disponible</span>
-                      )}
-                    </td>
+                            )}
+                          </td>
                     <td className="p-3 text-center align-middle">{item.dateDeReception}</td>
                     <td className="p-3 text-center align-middle">{item.dateDajout}</td>
                     <td className="p-3 text-center flex gap-2 items-center justify-center">

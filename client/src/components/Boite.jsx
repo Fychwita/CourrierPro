@@ -3,7 +3,15 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import logos from "../images/logo1.png";
 import logo2 from "../images/logo2.png";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faDownload, faTrashAlt, faUser, faInbox, faPlus } from "@fortawesome/free-solid-svg-icons";
+import {
+  faPlus,
+  faDownload,
+  faTrash,
+  faUser,
+  faInbox,
+  faHistory,
+  faSignOutAlt
+} from "@fortawesome/free-solid-svg-icons";
 
 function Boite() {
   const [products, setProducts] = useState([]);
@@ -108,6 +116,34 @@ function Boite() {
     }
   };
 
+  // Fonction de recherche
+  const searchHandle = async (event) => {
+    let key = event.target.value;
+    if (key) {
+      try {
+        const result = await fetch(`http://localhost:5000/inbox?departement=${encodeURIComponent(userDepartement)}&search=${encodeURIComponent(key)}`);
+        const data = await result.json();
+        
+        // Trier par date de réception décroissante
+        data.sort((a, b) => {
+          if (a.dateDeReception && b.dateDeReception) {
+            const dateA = new Date(a.dateDeReception);
+            const dateB = new Date(b.dateDeReception);
+            if (dateB - dateA !== 0) return dateB - dateA;
+            return b._id.localeCompare(a._id);
+          }
+          return b._id.localeCompare(a._id);
+        });
+        
+        setProducts(data);
+      } catch (error) {
+        console.error("Erreur lors de la recherche:", error);
+      }
+    } else {
+      getProducts();
+    }
+  };
+
   // Ajout automatique dans Table2
   const handleAddToTable2 = async (item) => {
     setAddingId(item._id);
@@ -194,19 +230,44 @@ function Boite() {
               BOITE DE RECEPTION
             </span>
           </Link>
+          <Link
+            to="/Historique"
+            className={`block font-bold text-base text-center px-4 py-2 rounded-full transition-all duration-300 shadow-sm w-full md:w-52
+              text-blue-700 hover:bg-blue-50 hover:scale-105
+              ${location.pathname === "/Historique"
+                ? "bg-gradient-to-r from-blue-200 to-blue-400 text-blue-900 shadow-lg border-l-4 border-blue-500 scale-105"
+                : ""}
+            `}
+          >
+            <span className="inline-flex items-center gap-2 justify-center w-full">
+              <FontAwesomeIcon icon={faHistory} className="text-blue-400" />
+              HISTORIQUE
+            </span>
+          </Link>
         </nav>
         <div className="flex-1" />
       </aside>
 
       {/* Main content */}
       <main className="flex-1 flex flex-col p-4 md:p-8">
-        <div className="flex flex-row justify-end items-center mb-6">
-          <button
-            className="px-4 py-2 rounded-full bg-gradient-to-r from-blue-400 to-blue-600 text-white font-semibold shadow hover:from-blue-500 hover:to-blue-800 transition-all"
-            onClick={handleLogout}
-          >
-            Déconnexion
-          </button>
+        {/* Header & actions */}
+        <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+          <input
+            className="w-full md:w-72 px-4 py-2 rounded-lg border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-700 bg-white/80 placeholder:text-gray-400 shadow"
+            id="search"
+            name="search"
+            type="search"
+            placeholder="Rechercher par référence, objet, nom, département, date..."
+            onChange={searchHandle}
+          />
+          <div className="flex gap-2 md:gap-4">
+            <button
+              className="px-4 py-2 rounded-full bg-gradient-to-r from-blue-400 to-blue-600 text-white font-semibold shadow hover:from-blue-500 hover:to-blue-800 transition-all"
+              onClick={handleLogout}
+            >
+              Déconnexion
+            </button>
+          </div>
         </div>
         <div className="overflow-x-auto rounded-2xl shadow-lg bg-white/80">
           <table className="min-w-full table-fixed divide-y divide-blue-200">
@@ -216,6 +277,7 @@ function Boite() {
                 <th className="p-3 text-center uppercase tracking-wider">Objet</th>
                 <th className="p-3 text-center uppercase tracking-wider">Contenu</th>
                 <th className="p-3 text-center uppercase tracking-wider">Département expéditeur</th>
+                <th className="p-3 text-center uppercase tracking-wider">Annotation</th>
                 <th className="p-3 text-center uppercase tracking-wider">Date de réception</th>
                 <th className="p-3 text-center uppercase tracking-wider">Action</th>
               </tr>
@@ -250,6 +312,7 @@ function Boite() {
                       )}
                     </td>
                     <td className="p-3 text-center align-middle">{item.Expediteur || <span className='italic text-gray-400'>Inconnu</span>}</td>
+                    <td className="p-3 text-center align-middle">{item.annotation || <span className='italic text-gray-400'>-</span>}</td>
                     <td className="p-3 text-center align-middle">{item.dateDeReception}</td>
                     <td className="p-3 text-center align-middle">
                       <div className="flex flex-row gap-2 justify-center items-center">
@@ -296,13 +359,13 @@ function Boite() {
                             onClick={() => viewPdf(item._id, item.fichier?.filename)}
                           >
                             <FontAwesomeIcon icon={faDownload} />
-                          </button>
+                        </button>
                         <button
                           className="p-2 rounded-full bg-red-100 hover:bg-red-300 text-red-700 shadow"
                           title="Supprimer"
                           onClick={() => deleteProduct(item._id)}
                         >
-                          <FontAwesomeIcon icon={faTrashAlt} />
+                          <FontAwesomeIcon icon={faTrash} />
                         </button>
                       </div>
                     </td>

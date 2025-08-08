@@ -4,13 +4,28 @@ import logo2 from "../images/logo2.png";
 
 const Affecter = ({ open, onClose, onAffect, departements, loading }) => {
   const [selectedDepartement, setSelectedDepartement] = useState("");
+  const [selectedAnnotation, setSelectedAnnotation] = useState("");
+
+  const ANNOTATIONS = [
+    "Venir m'en parler",
+    "Suite à donner",
+    "Pour attributions",
+    "Observations/Avis",
+    "Exploitation",
+    "Information",
+    "Projet de lettre à rédiger",
+    "Noter et classer",
+    "Pour élèment de réponse",
+    "Pour suivi",
+    "Urgence signalée"
+  ];
 
   if (!open) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (selectedDepartement) {
-      onAffect(selectedDepartement);
+    if (selectedDepartement && selectedAnnotation) {
+      onAffect(selectedDepartement, selectedAnnotation);
     }
   };
 
@@ -32,6 +47,18 @@ const Affecter = ({ open, onClose, onAffect, departements, loading }) => {
             <option key={dep} value={dep}>{dep}</option>
           ))}
         </select>
+        {/* Ajout du menu déroulant Annotation */}
+        
+        <select
+          className="w-full px-4 py-3 rounded-lg border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-700 bg-white/80 shadow"
+          value={selectedAnnotation}
+          onChange={e => setSelectedAnnotation(e.target.value)}
+        >
+          <option value="">Choisir une annotation</option>
+          {ANNOTATIONS.map(ann => (
+            <option key={ann} value={ann}>{ann}</option>
+          ))}
+        </select>
         <div className="flex gap-2 mt-2">
           <button
             type="button"
@@ -44,7 +71,7 @@ const Affecter = ({ open, onClose, onAffect, departements, loading }) => {
           <button
             type="submit"
             className="flex-1 py-3 rounded-full bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold shadow hover:from-blue-600 hover:to-blue-800"
-            disabled={!selectedDepartement || loading}
+            disabled={!selectedDepartement || !selectedAnnotation || loading}
           >
             {loading ? "Affectation..." : "Valider"}
           </button>

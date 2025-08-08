@@ -1,6 +1,6 @@
 import { Link, useNavigate, Navigate, useLocation } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCheck, faRemove, faUser, faInbox } from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faRemove, faUser, faInbox, faHistory } from "@fortawesome/free-solid-svg-icons";
 import React, { useState } from "react";
 import axios from "axios";
 import logos from "../images/logo1.png";
@@ -101,6 +101,17 @@ const Ajout1 = () => {
             <FontAwesomeIcon icon={faInbox} className="text-blue-700 text-lg" />
             BOITE DE RECEPTION
               </Link>
+          <Link
+            to="/Historique"
+            className={`flex items-center gap-2 px-6 py-3 rounded-full font-bold shadow-md transition-all duration-200 text-base uppercase
+              ${location.pathname === "/Historique"
+                ? "bg-gradient-to-r from-blue-300 to-blue-500 text-blue-900 scale-105"
+                : "bg-white text-blue-700"}
+            `}
+          >
+            <FontAwesomeIcon icon={faHistory} className="text-blue-700 text-lg" />
+            HISTORIQUE
+          </Link>
         </nav>
         <button
           className="mt-8 px-4 py-2 rounded-full bg-gradient-to-r from-blue-400 to-blue-600 text-white font-semibold shadow hover:from-blue-500 hover:to-blue-800 transition-all"

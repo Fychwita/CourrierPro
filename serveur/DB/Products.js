@@ -104,6 +104,7 @@ const productSchema = new mongoose.Schema({
   objet: String,
   Expediteur: String, // Ajouté pour le suivi du département d'origine
   isNew: { type: Boolean, default: true }, // Pour la notification de réception
+  annotation: String, // Ajouté pour les annotations lors de l'affectation
 });
 
 module.exports = mongoose.model("products", productSchema);

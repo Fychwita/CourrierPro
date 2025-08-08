@@ -12,6 +12,7 @@ import Edite1 from "./components/Edite1";
 import Sortie from "./components/Sortie";
 import Sortie1 from "./components/Sortie1";
 import Boite from "./components/Boite";
+import Historique from "./components/Historique";
 
 import DownloadIcon from "./components/DownloadIcon";
 import PrivateComponent from "./components/PrivateComponent";
@@ -40,6 +41,7 @@ const App = () => {
           <Route path="/download-icon" element={<DownloadIcon />} />
           <Route path="/table2" element={<Table2 />} />
           <Route path="/Boite" element={<Boite />} />
+          <Route path="/Historique" element={<Historique />} />
         </Route>
         {/* <Route path="/update" element={<Update />} /> */}
         {/* <Route path="/check-email" element={<CheckEmail />} /> */}

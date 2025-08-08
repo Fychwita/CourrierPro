@@ -1,134 +1,3 @@
-// // ------------------------------------------------------------------------------------------------------------------
-
-// const mongoose = require("mongoose");
-// const express = require("express");
-// const cors = require("cors");
-// const multer = require("multer");
-// const path = require("path");
-// const fs = require("fs");
-
-// require("./DB/config");
-// const User = require("./DB/User");
-// const Product = require("./DB/Products");
-// const Product1 = require("./DB/Product1");
-// // const Product = require("./models/Product");
-// // -------------------------------------------------------------------------------
-// const crypto = require("crypto");
-// const { sendVerificationEmail } = require("./DB/emailService"); 
-// const validateEmail = require("./DB/contactOutService");
-// // ----------------------------------------------------------------------------------
-// // const uploadDir = path.join(__dirname, "../pdfs");
-// const uploadDir = path.join(__dirname, "files");
-
-
-// if (!fs.existsSync(uploadDir)) {
-//   fs.mkdirSync(uploadDir);
-// }
-
-// const storage = multer.diskStorage({
-//   destination: function (req, file, cb) {
-//     cb(null, uploadDir);
-//   },
-//   filename: function (req, file, cb) {
-//     cb(null, Date.now() + "-" + file.originalname);
-//   },
-// });
-
-// const upload = multer({ storage: storage });
-
-// const app = express();
-// // app.use(express.static("public"));
-// app.use(cors());  // Utilisation du middleware cors
-// app.use(express.json());
-
-// // Regex pour la validation d'email
-// const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-// app.post("/register", async (req, resp) => {
-//   const { nom, prenom, email, password, fonction } = req.body;
-
-//   // Validation de l'email avec ContactOut
-//   try {
-//     const validationResult = await validateEmail(email);
-//     if (!validationResult.valid) {
-//       return resp.status(400).send("Adresse email invalide.");
-//     }
-//   } catch (error) {
-//     return resp.status(500).send("Erreur lors de la validation de l'email.");
-//   }
-
-//   // Vérification si l'email est déjà utilisé
-//   try {
-//     let existingUser = await User.findOne({ email });
-//     if (existingUser) {
-//       return resp.status(400).send("Cet email est déjà utilisé.");
-//     }
-
-//     const verificationToken = crypto.randomBytes(32).toString("hex");
-
-//     let user = new User({
-//       nom,
-//       prenom,
-//       email,
-//       password,
-//       fonction,
-//       verificationToken,
-//       isVerified: false,
-//     });
-
-//     let result = await user.save();
-
-//     // Envoyer l'email de vérification
-//     await sendVerificationEmail(email, verificationToken);
-
-//     result = result.toObject();
-//     delete result.password; // Supprimer le mot de passe avant d'envoyer la réponse
-
-//     resp.send(result);
-//   } catch (error) {
-//     console.error("Erreur lors de l'inscription :", error);
-//     resp.status(500).send("Erreur lors de l'inscription.");
-//   }
-// });
-
-// app.get("/verify-email", async (req, resp) => {
-//   const token = req.query.token;
-
-//   try {
-//     const user = await User.findOne({ verificationToken: token });
-
-//     if (!user) {
-//       return resp.status(400).send("Token invalide ou expiré.");
-//     }
-
-//     user.isVerified = true;
-//     user.verificationToken = undefined;
-
-//     await user.save();
-//     resp.send(
-//       "Email vérifié avec succès. Vous pouvez maintenant vous connecter."
-//     );
-//   } catch (error) {
-//     resp.status(500).send("Erreur lors de la vérification.");
-//   }
-// });
-
-
-// app.post("/login", async (req, resp) => {
-//   if (req.body.password && req.body.email && req.body.fonction) {
-//     let user = await User.findOne(req.body).select("-password");
-//     if (user) {
-//       resp.send(user);
-//     } else {
-//       resp.send({ result: "no User found" });
-//     }
-//   } else {
-//     resp.send({ result: "no User found" });
-//   }
-// });
-// *******************************modification le 04/11/2024
-// ------------------------------------------------------------------------------------------------------------------
-
 const mongoose = require("mongoose");
 const express = require("express");
 const cors = require("cors");
@@ -139,10 +8,7 @@ const fs = require("fs");
 require("./DB/config");
 const User = require("./DB/User");
 const Product = require("./DB/Products");
-// const Product1 = require("./DB/Product1"); // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
-// (Supprimer les require, les routes, et les utilisations de Product1 et Product2)
-// const Product = require("./models/Product");
-// -------------------------------------------------------------------------------
+
 const crypto = require("crypto");
 const { sendVerificationEmail } = require("./DB/emailService"); 
 // ----------------------------------------------------------------------------------
@@ -290,45 +156,6 @@ app.post("/add-product", upload.single("fichier"), async (req, resp) => {
     resp.status(500).send(error.message);
   }
 });
-// Route pour ajouter un autre type de produit avec fichier
-// app.post("/add-product1", upload.single("fichier"), async (req, resp) => { // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
-//   const {
-//     reference,
-//     dateDeReception,
-//     dateDajout,
-//     ExpedDest,
-//     nature,
-//     objet,
-//     userId,
-//   } = req.body;
-
-//   try {
-//     if (!req.file) {
-//       throw new Error("Aucun fichier téléchargé.");
-//     }
-
-//     const fichier = {
-//       filename: req.file.filename,
-//       contentType: req.file.mimetype,
-//     };
-
-//     const product1 = new Product1({
-//       reference,
-//       dateDeReception,
-//       dateDajout,
-//       ExpedDest,
-//       nature,
-//       objet,
-//       fichier,
-//       userId,
-//     });
-
-//     const result = await product1.save();
-//     resp.send(result);
-//   } catch (error) {
-//     resp.status(500).send(error.message);
-//   }
-// });
 
 app.get("/products/:id/pdf", async (req, res) => {
   try {
@@ -357,12 +184,20 @@ app.get("/products/:id/pdf", async (req, res) => {
 // Route pour transférer un produit de Table1 vers Table2
 app.post('/transfer/:id', async (req, res) => {
   const { id } = req.params;
-  const { departement } = req.body;
+  const { departement, annotation } = req.body;
 
   try {
+    // Mettre à jour la date de réception à la date actuelle
+    const currentDate = new Date().toISOString().split('T')[0];
+    
     const updated = await Product.findByIdAndUpdate(
       id,
-      { ExpedDest: departement, isNew: true }, // Expediteur n'est pas modifié
+      { 
+        ExpedDest: departement, 
+        isNew: true,
+        dateDeReception: currentDate, // Mettre à jour la date de réception
+        annotation: annotation // Ajouter l'annotation
+      }, // Expediteur n'est pas modifié
       { new: true }
     );
     console.log('Affectation produit:', updated); // <-- Ajout du log
@@ -374,30 +209,6 @@ app.post('/transfer/:id', async (req, res) => {
     res.status(500).json({ message: "Erreur lors de l'affectation" });
   }
 });
-
-// **************************boite.jsx
-// Récupérer les produits de Table2
-// app.get("/products2", async (req, res) => { // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
-//   try {
-//     const products = await Product1.find();
-//     res.json(products);
-//   } catch (error) {
-//     res.status(500).json({ message: "Erreur lors de la récupération des produits" });
-//   }
-// });
-// notification sur la cloche
-// Route pour récupérer le nombre de nouveaux produits
-// app.get("/newProducts", async (req, res) => { // SUPPRESSION DES ROUTES ET REFERENCES LIEES A PRODUCT1 ET PRODUCT2
-//   try {
-//     const newProductsCount = await Product2.countDocuments({
-//       // Par exemple, vérifiez si la date de réception est plus récente que la dernière vérification
-//       // Vous pouvez ajouter un champ `isNew` dans votre modèle pour marquer les nouveaux produits
-//     });
-//     res.json({ newProductsCount });
-//   } catch (error) {
-//     res.status(500).json({ message: "Erreur lors de la récupération des nouveaux produits" });
-//   }
-// });
 
 // Route pour récupérer le nombre de notifications non lues pour un département
 app.get("/notifications", async (req, res) => {
@@ -432,12 +243,35 @@ app.put("/notifications/mark-read", async (req, res) => {
 // Route pour la Boite : courriers reçus par un département
 app.get("/inbox", async (req, res) => {
   try {
-    const { departement } = req.query;
+    const { departement, search } = req.query;
     if (!departement) return res.status(400).json({ message: "Département requis" });
-    const products = await Product.find({
+    
+    let query = {
       ExpedDest: departement,
       Expediteur: { $ne: departement }
-    });
+    };
+    
+    // Ajouter la recherche si un terme de recherche est fourni
+    if (search) {
+      const searchRegex = new RegExp(search, 'i');
+      query.$and = [
+        {
+          $or: [
+            { reference: searchRegex },                    // Référence
+            { objet: searchRegex },                        // Objet
+            { 'fichier.originalname': searchRegex },       // Nom du fichier
+            { 'fichier.filename': searchRegex },           // Nom du fichier (fallback)
+            { ExpedDest: searchRegex },                    // Département destinataire
+            { Expediteur: searchRegex },                   // Département expéditeur
+            { dateDeReception: searchRegex },              // Date de réception
+            { dateDajout: searchRegex },                   // Date d'ajout
+            { annotation: searchRegex }                    // Annotation
+          ]
+        }
+      ];
+    }
+    
+    const products = await Product.find(query);
     res.json(products);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -484,6 +318,7 @@ app.get("/products", async (req, resp) => {
     console.log('Recherche produits pour:', query);
     const products = await Product.find(query);
     console.log('Produits trouvés:', products);
+    console.log('Nombre de produits trouvés pour département', departement + ':', products.length);
     if (products.length > 0) {
       resp.send(products);
     } else {
@@ -491,6 +326,98 @@ app.get("/products", async (req, resp) => {
     }
   } catch (error) {
     console.error("Error fetching products:", error);
+    resp.status(500).send({ message: "Internal server error" });
+  }
+});
+
+// Route pour l'historique des documents
+app.get("/historique", async (req, resp) => {
+  try {
+    const { departement, search } = req.query;
+    let query = {};
+    
+    // Récupérer tous les documents liés au département (reçus et envoyés)
+    query.$or = [
+      { Expediteur: departement }, // Documents envoyés par le département
+      { ExpedDest: departement }   // Documents reçus par le département
+    ];
+    
+    // Ajouter la recherche si un terme de recherche est fourni
+    if (search) {
+      const searchRegex = new RegExp(search, 'i');
+      query.$and = [
+        {
+          $or: [
+            { reference: searchRegex },                    // Référence
+            { objet: searchRegex },                        // Objet
+            { 'fichier.originalname': searchRegex },       // Nom du fichier
+            { 'fichier.filename': searchRegex },           // Nom du fichier (fallback)
+            { ExpedDest: searchRegex },                    // Département destinataire
+            { Expediteur: searchRegex },                   // Département expéditeur
+            { dateDeReception: searchRegex },              // Date de réception
+            { dateDajout: searchRegex },                   // Date d'ajout
+            { annotation: searchRegex }                    // Annotation
+          ]
+        }
+      ];
+    }
+    
+    console.log('Recherche historique pour:', query);
+    const products = await Product.find(query);
+    console.log('Documents trouvés dans l\'historique:', products.length);
+    
+    // Créer des entrées séparées pour l'historique
+    const historiqueEntries = [];
+    
+    products.forEach(product => {
+      // Si le document a été créé par ce département (Expediteur = departement)
+      if (product.Expediteur === departement) {
+        // Entrée "Interne" - quand le document a été ajouté
+        historiqueEntries.push({
+          ...product.toObject(),
+          _id: product._id + '_interne',
+          actionType: 'interne',
+          actionDate: product.dateDajout,
+          actionDescription: 'Document ajouté'
+        });
+        
+        // Si le document a été affecté vers un autre département (ExpedDest !== departement)
+        if (product.ExpedDest !== departement) {
+          // Entrée "Envoyé" - quand le document a été affecté
+          historiqueEntries.push({
+            ...product.toObject(),
+            _id: product._id + '_envoye',
+            actionType: 'envoye',
+            actionDate: product.dateDeReception, // Date de l'affectation
+            actionDescription: `Document affecté vers ${product.ExpedDest}`
+          });
+        }
+      } else {
+        // Document reçu d'un autre département
+        historiqueEntries.push({
+          ...product.toObject(),
+          _id: product._id + '_recu',
+          actionType: 'recu',
+          actionDate: product.dateDeReception,
+          actionDescription: `Document reçu de ${product.Expediteur}`
+        });
+      }
+    });
+    
+    // Trier par date d'action décroissante
+    historiqueEntries.sort((a, b) => {
+      const dateA = new Date(a.actionDate);
+      const dateB = new Date(b.actionDate);
+      return dateB - dateA;
+    });
+    
+    if (historiqueEntries.length > 0) {
+      resp.send(historiqueEntries);
+    } else {
+      resp.send([]);
+    }
+  } catch (error) {
+    console.error("Error fetching historique:", error);
     resp.status(500).send({ message: "Internal server error" });
   }
 });
@@ -623,29 +550,49 @@ app.put("/product/:id", upload.single("fichier"), async (req, resp) => {
 app.get("/search/:key", async (req, resp) => {
   try {
     const key = req.params.key.toLowerCase();
+    const { departement } = req.query; // Récupérer le département depuis les query params
+    
+    // Construire la requête de base
+    let query = {};
+    if (departement) {
+      // Filtrer par département (Expediteur)
+      query.Expediteur = departement;
+    }
+    
+    // Récupérer les produits avec le filtre de département
+    const products = await Product.find(query);
+    
+    // Recherche fuzzy sur les produits filtrés
     const fuzzy = key.split('').join('.*');
     const regex = new RegExp(fuzzy, 'i');
-
-    // Récupère tous les produits
-    const products = await Product.find();
-
-    // Fuzzy match JS sur les champs texte
+    const simpleRegex = new RegExp(key, 'i');
+    
     const filtered = products.filter(item => {
-      const fields = [
-        item.reference,
-        item.objet,
-        item.ExpedDest,
-        item.Expediteur,
-        item.fichier?.filename,
-        item.fichier?.originalname
+      // Recherche dans tous les champs demandés
+      const searchFields = [
+        item.reference,                    // Référence
+        item.objet,                        // Objet
+        item.fichier?.originalname,        // Nom du fichier
+        item.fichier?.filename,            // Nom du fichier (fallback)
+        item.ExpedDest,                    // Département destinataire
+        item.Expediteur,                   // Département expéditeur
+        item.dateDeReception,              // Date de réception
+        item.dateDajout,                   // Date d'ajout
+        item.annotation                    // Annotation
       ];
-      return fields.some(field =>
-        typeof field === 'string' && regex.test(field)
-      );
+      
+      // Vérifier si la recherche correspond à l'un des champs
+      return searchFields.some(field => {
+        if (!field) return false;
+        const fieldStr = field.toString();
+        return regex.test(fieldStr) || simpleRegex.test(fieldStr);
+      });
     });
 
+    console.log(`Recherche pour "${key}" dans département "${departement}": ${filtered.length} résultats`);
     resp.send(filtered);
   } catch (error) {
+    console.error("Erreur lors de la recherche:", error);
     resp.status(500).send(error.message);
   }
 });
@@ -701,6 +648,8 @@ app.post("/clone-product", async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 });
+
+
 
 app.listen(5000, () => {
   console.log("Server started on port 5000");
