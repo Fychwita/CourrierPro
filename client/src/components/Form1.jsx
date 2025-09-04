@@ -4,12 +4,20 @@ import { useNavigate } from "react-router-dom";
 import logos from "../images/logo1.png";
 import logo2 from "../images/logo2.png";
 import email1 from "../images/email1.jpg";
+import { DEPARTEMENTS } from "./departements";
 
 const Form1 = () => {
   const [identifiant, SetIdentifiant] = React.useState("");
   const [password, SetPassword] = React.useState("");
   const [fonction, SetFonction] = React.useState("");
   const navigate = useNavigate();
+
+  // État pour la réinitialisation du mot de passe
+  const [showReset, setShowReset] = React.useState(false);
+  const [resetIdentifiant, setResetIdentifiant] = React.useState("");
+  const [resetPassword, setResetPassword] = React.useState("");
+  const [resetConfirm, setResetConfirm] = React.useState("");
+  const [resetLoading, setResetLoading] = React.useState(false);
 
   const handleLogin = async () => {
     let result = await fetch("http://localhost:5000/login", {
@@ -28,22 +36,13 @@ const Form1 = () => {
       localStorage.setItem("user", JSON.stringify(result));
       console.log("User enregistré dans localStorage :", result);
     } catch (e) {
-      // localStorage inaccessible, on ignore
+      
     }
-    // Redirection selon le département choisi
+    
     navigate("/Table2");
   };
 
-  const DEPARTEMENTS = [
-    "Ressources Humaines",
-    "Informatique",
-    "Finances",
-    "Communication",
-    "Logistique",
-    "Juridique",
-    "Secrétaire Générale"
-    
-  ];
+  
 
   return (
     <div className="min-h-screen flex flex-row bg-gradient-to-br from-blue-100 via-white to-blue-200">
@@ -101,9 +100,13 @@ const Form1 = () => {
               ))}
             </select>
             <div className="flex justify-end">
-              <a href="#" className="text-blue-500 text-sm hover:underline">
+              <button
+                type="button"
+                onClick={() => setShowReset(true)}
+                className="text-blue-500 text-sm hover:underline"
+              >
                 Mot de passe oublié ?
-              </a>
+              </button>
             </div>
             <button
               onClick={handleLogin}
@@ -147,6 +150,95 @@ const Form1 = () => {
           </div>
         </div>
       </div>
+      {showReset && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6">
+            <h2 className="text-xl font-extrabold text-blue-700 mb-4 text-center">Réinitialiser le mot de passe</h2>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <label className="font-semibold text-blue-700">Identifiant</label>
+                <input
+                  type="text"
+                  className="w-full px-4 py-3 rounded-lg border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-700 bg-white/80"
+                  value={resetIdentifiant}
+                  onChange={(e) => setResetIdentifiant(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="font-semibold text-blue-700">Nouveau mot de passe</label>
+                <input
+                  type="password"
+                  className="w-full px-4 py-3 rounded-lg border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-700 bg-white/80"
+                  value={resetPassword}
+                  onChange={(e) => setResetPassword(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="font-semibold text-blue-700">Réécrire le mot de passe</label>
+                <input
+                  type="password"
+                  className="w-full px-4 py-3 rounded-lg border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-700 bg-white/80"
+                  value={resetConfirm}
+                  onChange={(e) => setResetConfirm(e.target.value)}
+                />
+              </div>
+              <div className="flex justify-end gap-2 mt-2">
+                <button
+                  type="button"
+                  className="px-4 py-2 rounded-full bg-gray-200 text-gray-700 hover:bg-gray-300"
+                  onClick={() => { setShowReset(false); setResetIdentifiant(""); setResetPassword(""); setResetConfirm(""); }}
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  disabled={resetLoading}
+                  className="px-4 py-2 rounded-full bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold shadow hover:from-blue-600 hover:to-blue-800 disabled:opacity-60"
+                  onClick={async () => {
+                    if (!resetIdentifiant || !resetPassword || !resetConfirm) {
+                      alert("Veuillez remplir tous les champs.");
+                      return;
+                    }
+                    if (resetPassword !== resetConfirm) {
+                      alert("Les mots de passe ne correspondent pas.");
+                      return;
+                    }
+                    if (resetPassword.length < 4) {
+                      alert("Le mot de passe doit contenir au moins 4 caractères.");
+                      return;
+                    }
+                    try {
+                      setResetLoading(true);
+                      const resp = await fetch("http://localhost:5000/reset-password", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ identifiant: resetIdentifiant, newPassword: resetPassword })
+                      });
+                      if (!resp.ok) {
+                        const data = await resp.json().catch(() => ({}));
+                        alert(data.message || "Échec de la réinitialisation.");
+                        setResetLoading(false);
+                        return;
+                      }
+                      alert("Mot de passe réinitialisé avec succès.");
+                      setShowReset(false);
+                      setResetIdentifiant("");
+                      setResetPassword("");
+                      setResetConfirm("");
+                    } catch (e) {
+                      alert("Erreur réseau");
+                    } finally {
+                      setResetLoading(false);
+                    }
+                  }}
+                >
+                  {resetLoading ? "Veuillez patienter..." : "Réinitialiser"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

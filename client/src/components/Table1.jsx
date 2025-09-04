@@ -12,17 +12,9 @@ import Affecter from "./Affecter";
 import logos from "../images/logo1.png";
 import logo2 from "../images/logo2.png";
 import { faUser, faInbox } from "@fortawesome/free-solid-svg-icons";
+import { DEPARTEMENTS } from "./departements";
 
-const DEPARTEMENTS = [
-  "Ressources Humaines",
-  "Informatique",
-  "Finances",
-  "Communication",
-  "Logistique",
-  "Juridique",
-  "Direction Générale",
-  "Autre"
-];
+ 
 
 const Table2 = () => {
   const [products, setProducts] = useState([]);
@@ -33,7 +25,7 @@ const Table2 = () => {
   const [notifCount, setNotifCount] = useState(0);
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("user") || '{}');
-  const userDepartement = user.fonction || "Ressources Humaines";
+  const userDepartement = user.fonction || DEPARTEMENTS[0];
   const location = useLocation();
 
   useEffect(() => {

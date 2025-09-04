@@ -299,16 +299,9 @@ import Affecter from "./Affecter";
 import logos from "../images/logo1.png";
 import logo2 from "../images/logo2.png";
 import { faShareSquare } from "@fortawesome/free-regular-svg-icons";
+import { DEPARTEMENTS, abbreviateDepartement } from "./departements";
 
-const DEPARTEMENTS = [
-  "Ressources Humaines",
-  "Informatique",
-  "Finances",
-  "Communication",
-  "Logistique",
-  "Juridique",
-  "Secrétaire Générale"
-];
+ 
 
 const Table2 = () => {
   const [products, setProducts] = useState([]);
@@ -496,7 +489,7 @@ const Table2 = () => {
           >
             <span className="inline-flex items-center gap-2 justify-center w-full">
               <FontAwesomeIcon icon={faUser} className="text-blue-400" />
-            {userDepartement}
+              {abbreviateDepartement(userDepartement)}
             </span>
           </a>
           <Link

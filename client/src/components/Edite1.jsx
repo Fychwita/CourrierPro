@@ -5,6 +5,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import logos from "../images/logo1.png";
 import logo2 from "../images/logo2.png";
+import { abbreviateDepartement } from "./departements";
 
 const Edite = () => {
   const [reference, setReference] = useState("");
@@ -101,7 +102,7 @@ const Edite = () => {
             `}
           >
             <FontAwesomeIcon icon={faUser} className="text-blue-700 text-lg" />
-            {userDepartement}
+            {abbreviateDepartement(userDepartement)}
           </a>
           <Link
             to="/Boite"

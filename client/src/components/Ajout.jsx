@@ -37,8 +37,8 @@ const Ajout = () => {
     formData.append("reference", reference);
     formData.append("dateDeReception", dateDeReception);
     formData.append("dateDajout", dateDajout);
-    formData.append("ExpedDest", userDepartement); // Automatique, non éditable
-    formData.append("Expediteur", userDepartement); // Ajouté pour le suivi du département d'origine
+    formData.append("ExpedDest", userDepartement); 
+    formData.append("Expediteur", userDepartement);
     formData.append("nature", nature);
     formData.append("objet", objet);
     formData.append("fichier", fichier);

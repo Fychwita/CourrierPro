@@ -19,6 +19,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import logos from "../images/logo1.png";
 import logo2 from "../images/logo2.png";
+import { abbreviateDepartement } from "./departements";
 
 const Historique = () => {
   const [products, setProducts] = useState([]);
@@ -137,16 +138,43 @@ const Historique = () => {
     }
   };
 
-  const deleteProduct = async (id) => {
+  const hideHistoriqueEntry = async (idWithSuffix) => {
     try {
-      const result = await fetch(`http://localhost:5000/delete-product/${id}`, {
-        method: "DELETE",
+      const realId = (idWithSuffix || "").toString().split('_')[0];
+      if (!window.confirm("Masquer cette entrée d'historique pour votre département ? Le document original restera accessible ailleurs.")) return;
+      const result = await fetch(`http://localhost:5000/historique/hide/${realId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ departement: userDepartement })
       });
       if (result.ok) {
         getProducts();
+      } else {
+        console.error('Masquage échoué:', result.status, result.statusText);
       }
     } catch (error) {
-      console.error("Erreur lors de la suppression:", error);
+      console.error('Erreur lors du masquage:', error);
+    }
+  };
+
+  const downloadFile = async (item) => {
+    try {
+      if (!item?.fichier?.filename) return;
+      const response = await fetch(`http://localhost:5000/files/${encodeURIComponent(item.fichier.filename)}`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = item.fichier.originalname || item.fichier.filename.split('-').slice(1).join('-') || 'document';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      console.error('Téléchargement impossible:', e);
+      // Fallback: ouvrir dans un nouvel onglet
+      window.open(`http://localhost:5000/files/${encodeURIComponent(item?.fichier?.filename)}`, '_blank');
     }
   };
 
@@ -210,7 +238,7 @@ const Historique = () => {
       {/* Sidebar */}
       <aside className="w-full md:w-64 bg-white/90 shadow-lg flex flex-col items-center md:items-start p-4 gap-0 md:gap-8 md:rounded-r-3xl z-10">
         {/* Logos alignés verticalement au niveau de la barre de recherche */}
-        <div className="flex flex-col items-center gap-2 pt-0 pb-4 md:pt-0 md:pb-8">
+        <div className="flex flex-col items-center gap-2 pt-0 pb4 md:pt-0 md:pb-8">
           <img src={logos} alt="logo1" className="w-16 h-16 md:w-20 md:h-20 object-contain" />
           <img src={logo2} alt="logo2" className="w-12 h-12 md:w-12 md:h-12 object-contain" />
         </div>
@@ -226,7 +254,7 @@ const Historique = () => {
           >
             <span className="inline-flex items-center gap-2 justify-center w-full">
               <FontAwesomeIcon icon={faUser} className="text-blue-400" />
-              {userDepartement}
+              {abbreviateDepartement(userDepartement)}
             </span>
           </a>
           <Link
@@ -327,14 +355,20 @@ const Historique = () => {
                         {item.objet}
                       </td>
                       <td className="p-3 text-center align-middle">
-                        <a
-                          href={`http://localhost:5000/files/${encodeURIComponent(item.fichier.filename)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-500 underline hover:text-blue-700"
-                        >
-                          {item.fichier.originalname ? item.fichier.originalname : item.fichier.filename.split('-').slice(1).join('-')}
-                        </a>
+                        {item.fichier && (item.fichier.originalname || item.fichier.filename) ? (
+                          <a
+                            href={`http://localhost:5000/files/${encodeURIComponent(item.fichier.filename)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-500 underline hover:text-blue-700"
+                          >
+                            {item.fichier.originalname
+                              ? item.fichier.originalname
+                              : item.fichier.filename.split('-').slice(1).join('-')}
+                          </a>
+                        ) : (
+                          <span className="text-gray-400">Non disponible</span>
+                        )}
                       </td>
                       <td className="p-3 text-center align-middle">
                         {type === "Envoyé" ? item.ExpedDest : item.Expediteur}
@@ -353,7 +387,7 @@ const Historique = () => {
                           <button
                             className="p-2 rounded-full bg-blue-100 hover:bg-blue-200 text-blue-700 shadow transition-all"
                             title="Télécharger"
-                            onClick={() => window.open(`http://localhost:5000/files/${encodeURIComponent(item.fichier.filename)}`, '_blank')}
+                            onClick={() => downloadFile(item)}
                           >
                             <FontAwesomeIcon icon={faDownload} />
                           </button>
@@ -361,8 +395,8 @@ const Historique = () => {
                         {/* Bouton Supprimer */}
                         <button
                           className="p-2 rounded-full bg-red-100 hover:bg-red-300 text-red-700 shadow"
-                          title="Supprimer"
-                          onClick={() => deleteProduct(item._id)}
+                          title="Masquer cette entrée dans l'historique"
+                          onClick={() => hideHistoriqueEntry(item._id)}
                         >
                           <FontAwesomeIcon icon={faTrashAlt} />
                         </button>

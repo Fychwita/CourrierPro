@@ -5,6 +5,12 @@ import logo2 from "../images/logo2.png";
 const Affecter = ({ open, onClose, onAffect, departements, loading }) => {
   const [selectedDepartement, setSelectedDepartement] = useState("");
   const [selectedAnnotation, setSelectedAnnotation] = useState("");
+  // Récupère le département courant pour éviter l'auto-affectation
+  let currentDepartement = "";
+  try {
+    const user = JSON.parse(localStorage.getItem("user"));
+    currentDepartement = user?.fonction || "";
+  } catch (_) {}
 
   const ANNOTATIONS = [
     "Venir m'en parler",
@@ -44,7 +50,10 @@ const Affecter = ({ open, onClose, onAffect, departements, loading }) => {
         >
           <option value="">Choisir un département</option>
           {departements.map(dep => (
-            <option key={dep} value={dep}>{dep}</option>
+            <option key={dep} value={dep} disabled={dep === currentDepartement}>
+              {dep}
+              {dep === currentDepartement ? " (courant)" : ""}
+            </option>
           ))}
         </select>
         {/* Ajout du menu déroulant Annotation */}
@@ -71,7 +80,7 @@ const Affecter = ({ open, onClose, onAffect, departements, loading }) => {
           <button
             type="submit"
             className="flex-1 py-3 rounded-full bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold shadow hover:from-blue-600 hover:to-blue-800"
-            disabled={!selectedDepartement || !selectedAnnotation || loading}
+            disabled={!selectedDepartement || selectedDepartement === currentDepartement || !selectedAnnotation || loading}
           >
             {loading ? "Affectation..." : "Valider"}
           </button>

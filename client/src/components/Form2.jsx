@@ -3,6 +3,7 @@ import img22 from "../images/remove2.png";
 import logos from "../images/logo1.png";
 import logo2 from "../images/logo2.png";
 import React, { useState } from "react";
+import { DEPARTEMENTS } from "./departements";
 
 const Form2 = () => {
   const [nom, SetNom] = useState("");
@@ -39,16 +40,7 @@ const Form2 = () => {
     }
   };
 
-  const DEPARTEMENTS = [
-    "Ressources Humaines",
-    "Informatique",
-    "Finances",
-    "Communication",
-    "Logistique",
-    "Juridique",
-    "Secrétaire Générale"
-    
-  ];
+  
 
   return (
     <div className="min-h-screen flex flex-row bg-gradient-to-br from-blue-100 via-white to-blue-200">

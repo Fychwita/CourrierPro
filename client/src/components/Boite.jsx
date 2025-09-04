@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import logos from "../images/logo1.png";
 import logo2 from "../images/logo2.png";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { abbreviateDepartement } from "./departements";
 import {
   faPlus,
   faDownload,
@@ -53,13 +54,15 @@ function Boite() {
     try {
       const result = await fetch(`http://localhost:5000/inbox?departement=${encodeURIComponent(userDepartement)}`);
       const data = await result.json();
-      // Trie par dateDajout décroissante si dispo, sinon par _id
+      // Tri défensif côté client si le serveur ne renvoyait pas déjà trié
       data.sort((a, b) => {
-        if (a.dateDajout && b.dateDajout) {
-          return new Date(b.dateDajout) - new Date(a.dateDajout);
-        }
-        // fallback : trie par _id (MongoDB ObjectId, plus récent > plus grand)
-        return (b._id > a._id) ? 1 : -1;
+        const drA = a.dateDeReception ? new Date(a.dateDeReception) : null;
+        const drB = b.dateDeReception ? new Date(b.dateDeReception) : null;
+        if (drA && drB && drB - drA !== 0) return drB - drA;
+        const daA = a.dateDajout ? new Date(a.dateDajout) : null;
+        const daB = b.dateDajout ? new Date(b.dateDajout) : null;
+        if (daA && daB && daB - daA !== 0) return daB - daA;
+        return (a._id < b._id) ? 1 : -1;
       });
       setProducts(data);
     } catch (error) {
@@ -103,16 +106,19 @@ function Boite() {
   // Fonction pour supprimer un courrier
   const deleteProduct = async (id) => {
     try {
+      // Au lieu de supprimer, on marque comme traité pour conserver l'historique "reçu" + "interne"
       let result = await fetch(`http://localhost:5000/product/${id}`, {
-        method: "DELETE",
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isHandled: true })
       });
       if (result.ok) {
         getProducts();
       } else {
-        alert("Erreur lors de la suppression du courrier.");
+        alert("Erreur lors du traitement du courrier.");
       }
     } catch (error) {
-      alert("Erreur lors de la suppression du courrier.");
+      alert("Erreur lors du traitement du courrier.");
     }
   };
 
@@ -124,15 +130,15 @@ function Boite() {
         const result = await fetch(`http://localhost:5000/inbox?departement=${encodeURIComponent(userDepartement)}&search=${encodeURIComponent(key)}`);
         const data = await result.json();
         
-        // Trier par date de réception décroissante
+        // Tri robuste: dateDeReception desc, puis dateDajout desc, puis _id desc
         data.sort((a, b) => {
-          if (a.dateDeReception && b.dateDeReception) {
-            const dateA = new Date(a.dateDeReception);
-            const dateB = new Date(b.dateDeReception);
-            if (dateB - dateA !== 0) return dateB - dateA;
-            return b._id.localeCompare(a._id);
-          }
-          return b._id.localeCompare(a._id);
+          const dateA = a.dateDeReception ? new Date(a.dateDeReception) : null;
+          const dateB = b.dateDeReception ? new Date(b.dateDeReception) : null;
+          if (dateA && dateB && dateB - dateA !== 0) return dateB - dateA;
+          const addA = a.dateDajout ? new Date(a.dateDajout) : null;
+          const addB = b.dateDajout ? new Date(b.dateDajout) : null;
+          if (addA && addB && addB - addA !== 0) return addB - addA;
+          return (a._id < b._id) ? 1 : -1;
         });
         
         setProducts(data);
@@ -144,7 +150,7 @@ function Boite() {
     }
   };
 
-  // Ajout automatique dans Table2
+  
   const handleAddToTable2 = async (item) => {
     setAddingId(item._id);
     try {
@@ -153,11 +159,11 @@ function Boite() {
       const payload = {
         reference: item.reference,
         objet: item.objet,
-        dateDeReception: item.dateDeReception, // garder la date d'origine
-        dateDajout: dateStr, // date d'ajout = aujourd'hui
+        dateDeReception: item.dateDeReception, 
+        dateDajout: dateStr, 
         fichier: item.fichier,
         ExpedDest: userDepartement,
-        Expediteur: userDepartement, // le département qui ajoute dans Table2
+        Expediteur: userDepartement, 
       };
       console.log('Payload envoyé à /clone-product:', payload);
       const response = await fetch("http://localhost:5000/clone-product", {
@@ -213,7 +219,7 @@ function Boite() {
           >
             <span className="inline-flex items-center gap-2 justify-center w-full">
               <FontAwesomeIcon icon={faUser} className="text-blue-400" />
-              {userDepartement}
+              {abbreviateDepartement(userDepartement)}
             </span>
           </a>
           <Link
@@ -373,7 +379,7 @@ function Boite() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="6" className="p-4 text-center text-blue-400 font-semibold text-lg">Aucun courrier trouvé</td>
+                  <td colSpan="7" className="p-4 text-center text-blue-400 font-semibold text-lg">Aucun courrier trouvé</td>
                 </tr>
               )}
             </tbody>

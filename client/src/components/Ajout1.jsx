@@ -5,11 +5,11 @@ import React, { useState } from "react";
 import axios from "axios";
 import logos from "../images/logo1.png";
 import logo2 from "../images/logo2.png";
+import { abbreviateDepartement } from "./departements";
 
 const Ajout1 = () => {
   const [reference, setReference] = useState("");
   const [dateDeReception, setDateDeReception] = useState("");
-  const [dateDajout, setDateDajout] = useState("");
   const [nature] = useState("");
   const [fichier, setFichier] = useState("");
   const [objet, setObjet] = useState("");
@@ -34,7 +34,9 @@ const Ajout1 = () => {
     const formData = new FormData();
     formData.append("reference", reference);
     formData.append("dateDeReception", dateDeReception);
-    formData.append("dateDajout", dateDajout);
+    // Date d'ajout automatique: aujourd'hui (format YYYY-MM-DD)
+    const today = new Date().toISOString().split("T")[0];
+    formData.append("dateDajout", today);
     formData.append("ExpedDest", userDepartement); // Automatique, non éditable
     formData.append("Expediteur", userDepartement); // Ajouté pour le suivi du département d'origine
     formData.append("nature", nature);
@@ -88,7 +90,7 @@ const Ajout1 = () => {
             `}
           >
             <FontAwesomeIcon icon={faUser} className="text-blue-700 text-lg" />
-            {userDepartement}
+            {abbreviateDepartement(userDepartement)}
           </a>
           <Link
             to="/Boite"
@@ -161,18 +163,6 @@ const Ajout1 = () => {
                     onChange={(e) => setDateDeReception(e.target.value)}
                   required
                   />
-              </div>
-              <div className="flex-1 flex flex-col gap-2">
-                <label htmlFor="dateDajout" className="font-semibold text-blue-700">Date d'ajout</label>
-                <input
-                  type="date"
-                  id="dateDajout"
-                  name="dateDajout"
-                  className="px-4 py-3 rounded-lg border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-700 bg-white/80"
-                  value={dateDajout}
-                  onChange={(e) => setDateDajout(e.target.value)}
-                  required
-                />
               </div>
             </div>
             <div className="flex flex-col gap-2">

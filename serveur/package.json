@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon"
+    "start": "nodemon",
+    "purge": "node scripts/purgeAll.js",
+    "reset-inbox": "node scripts/resetInbox.js"
   },
   "keywords": [],
   "author": "",
